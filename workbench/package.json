@@ -1,0 +1,125 @@
+{
+  "name": "personal-workbench",
+  "version": "0.1.0",
+  "description": "印象笔记风格个人工作台 - Windows 便携版",
+  "main": "dist-electron-new/main/index.js",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:epub-py": "python -m uvicorn main:app --app-dir python-service --host 127.0.0.1 --port 8765 --reload",
+    "dev:all": "concurrently -k \"npm run dev\" \"npm run dev:epub-py\"",
+    "dev:desktop": "npm run build:electron && concurrently -k \"vite\" \"wait-on http://localhost:5173 && cross-env VITE_DEV=1 electron .\"",
+    "build:web": "vite build --configLoader runner",
+    "build:renderer": "node scripts/copy-pdf-worker.mjs && vite build --configLoader runner",
+    "build:electron": "tsc -p tsconfig.electron.json --outDir dist-electron-new && tsc -p tsconfig.preload.json && node scripts/fix-preload.mjs && node scripts/stage-tesseract.mjs",
+    "build": "npm run build:web",
+    "build:epub-py": "cd python-service && python -m PyInstaller EPUBService.spec --noconfirm",
+    "pack:exe": "npm run build:renderer && npm run build:electron && npm run build:epub-py && cross-env ELECTRON_MIRROR=https://cdn.npmmirror.com/binaries/electron/ ELECTRON_BUILDER_BINARIES_MIRROR=https://npmmirror.com/mirrors/electron-builder-binaries/ electron-builder --win portable",
+    "pack:exe:local": "npm run build:renderer && npm run build:electron && npm run build:epub-py && cross-env ELECTRON_SKIP_BINARY_DOWNLOAD=1 electron-builder --win portable --config.electronDist=node_modules/electron/dist",
+    "pack:exe:skip-epub": "npm run build:renderer && npm run build:electron && cross-env ELECTRON_MIRROR=https://cdn.npmmirror.com/binaries/electron/ ELECTRON_BUILDER_BINARIES_MIRROR=https://npmmirror.com/mirrors/electron-builder-binaries/ electron-builder --win portable",
+    "pack:exe:skip-es": "npm run build:renderer && npm run build:electron && npm run build:epub-py && cross-env ELECTRON_MIRROR=https://cdn.npmmirror.com/binaries/electron/ ELECTRON_BUILDER_BINARIES_MIRROR=https://npmmirror.com/mirrors/electron-builder-binaries/ electron-builder --win portable",
+    "pack:usb": "npm run pack:exe:skip-es",
+    "build:cn-places": "node scripts/build-cn-places.mjs"
+  },
+  "build": {
+    "appId": "com.workbench.personal",
+    "productName": "个人工作台",
+    "electronDist": "node_modules/electron/dist",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron-new/**/*"
+    ],
+    "asarUnpack": [
+      "**/pdf.worker*.mjs",
+      "**/pdf.worker*.js",
+      "**/node_modules/pdfjs-dist/**",
+      "**/node_modules/tesseract.js/**",
+      "**/node_modules/@napi-rs/canvas/**",
+      "**/node_modules/@napi-rs/canvas-win32-x64-msvc/**"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/tesseract",
+        "to": "tesseract"
+      },
+      {
+        "from": "node_modules/sql.js/dist/sql-wasm.wasm",
+        "to": "sql-wasm.wasm"
+      },
+      {
+        "from": "python-service/dist/EPUBService",
+        "to": "EPUBService",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "signAndEditExecutable": false,
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "个人工作台-${version}-便携版.exe"
+    }
+  },
+  "dependencies": {
+    "@elastic/elasticsearch": "^8.17.0",
+    "@fortune-sheet/core": "^1.0.4",
+    "@fortune-sheet/react": "^1.0.4",
+    "@lingo-reader/epub-parser": "^0.4.6",
+    "@lingo-reader/mobi-parser": "^0.4.6",
+    "@napi-rs/canvas": "^1.0.0",
+    "@tesseract.js-data/chi_sim": "^1.0.0",
+    "@tiptap/extension-image": "^2.11.5",
+    "@tiptap/extension-placeholder": "^2.11.5",
+    "@tiptap/react": "^2.11.5",
+    "@tiptap/starter-kit": "^2.11.5",
+    "dayjs": "^1.11.13",
+    "docx-preview": "^0.3.7",
+    "epubjs": "^0.3.93",
+    "exceljs": "^4.4.0",
+    "foliate-js": "^1.0.1",
+    "html2pdf.js": "^0.10.2",
+    "jszip": "^3.10.1",
+    "lucide-react": "^0.474.0",
+    "luckyexcel": "^1.0.1",
+    "lunar-javascript": "^1.7.7",
+    "mammoth": "^1.9.0",
+    "pdf-parse": "^1.1.1",
+    "pdfjs-dist": "^4.10.38",
+    "pinyin-pro": "^3.28.1",
+    "ppt": "^0.0.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^7.1.5",
+    "sql.js": "^1.14.1",
+    "tesseract.js": "^7.0.0",
+    "uuid": "^11.0.5",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.4",
+    "@types/pdf-parse": "^1.1.4",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "@types/uuid": "^10.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.2",
+    "cross-env": "^7.0.3",
+    "electron": "^34.2.0",
+    "electron-builder": "^25.1.8",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0",
+    "wait-on": "^8.0.2"
+  }
+}

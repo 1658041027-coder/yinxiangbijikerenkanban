@@ -1,0 +1,38 @@
+# IDE / editor
+.cursor/
+
+# Local test / browser temp
+.tmp-*/
+.tmp-*
+.pack-temp/
+.verify-tmp/
+
+# Dependencies
+node_modules/
+
+# Python
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec
+
+# Electron / app build
+dist-electron/
+dist-electron-new/
+release/
+release-pack*/
+vite-cache/
+
+# Local data
+data/
+*.log
+
+# OS / temp files
+.DS_Store
+Thumbs.db
+~$*
+
+# Env / secrets
+.env
+.env.*
